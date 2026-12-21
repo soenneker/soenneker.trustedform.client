@@ -2,7 +2,6 @@
 using System.Threading;
 using System;
 using System.Threading.Tasks;
-using Soenneker.Dtos.HttpClientOptions;
 using Soenneker.TrustedForm.Client.Abstract;
 using Soenneker.Utils.HttpClientCache.Abstract;
 
@@ -12,7 +11,13 @@ namespace Soenneker.TrustedForm.Client;
 public sealed class TrustedFormClient : ITrustedFormClient
 {
     private readonly IHttpClientCache _httpClientCache;
-    private readonly string _cacheKey = $"{nameof(TrustedFormClient)}-{Guid.NewGuid():N}";
+    private static readonly string _prefix = nameof(TrustedFormClient) + "-" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
+    private static long _nextId;
+    private readonly string _cacheKey = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
+    {
+        _prefix.AsSpan().CopyTo(buffer);
+        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
+    });
 
     public TrustedFormClient(IHttpClientCache httpClientCache)
     {
@@ -21,7 +26,7 @@ public sealed class TrustedFormClient : ITrustedFormClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(_cacheKey, static () => new HttpClientOptions(), cancellationToken);
+        return _httpClientCache.Get(_cacheKey, cancellationToken);
     }
 
     /// <summary>
