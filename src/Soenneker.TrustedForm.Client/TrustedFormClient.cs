@@ -11,13 +11,7 @@ namespace Soenneker.TrustedForm.Client;
 public sealed class TrustedFormClient : ITrustedFormClient
 {
     private readonly IHttpClientCache _httpClientCache;
-    private static readonly string _prefix = nameof(TrustedFormClient) + "-" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
-    private static long _nextId;
-    private readonly string _cacheKey = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
-    {
-        _prefix.AsSpan().CopyTo(buffer);
-        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
-    });
+    private readonly string _cacheKey = $"{nameof(TrustedFormClient)}-{Guid.NewGuid():N}";
 
     public TrustedFormClient(IHttpClientCache httpClientCache)
     {
